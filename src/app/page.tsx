@@ -1,65 +1,159 @@
-import Image from "next/image";
+import Link from "next/link";
 
-export default function Home() {
+import { DataNotice } from "@/components/data-notice";
+import { ProbabilityBar } from "@/components/probability-bar";
+import { SectionHeading } from "@/components/section-heading";
+import { StoryDeck } from "@/components/story-deck";
+import { WatchPersona } from "@/components/watch-persona";
+import { getFeaturedMatch } from "@/lib/data";
+import { formatKickoff } from "@/lib/format";
+import { getServerTimestamp } from "@/lib/server-clock";
+
+export const revalidate = 300;
+
+export default async function HomePage() {
+  const match = getFeaturedMatch();
+  if (!match) return null;
+  const kickoff = formatKickoff(match.kickoff);
+  const replayMode = await getServerTimestamp() >= new Date(match.kickoff).getTime();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="page-stack">
+      <DataNotice />
+
+      <section className="home-intro">
+        <div>
+          <span className="eyebrow">{kickoff.date} · 上海时间</span>
+          <h1>
+            {replayMode ? "今天补看一场，" : "今晚只看一场，"}
+            <br />
+            就看这场。
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+        </div>
+        <p>
+          {replayMode
+            ? "错过直播也不用先看比分。我们把比赛重要性、赛前悬念和场面预期放在一起，帮你决定是否值得补看。"
+            : "不用刷完所有赛程。我们把晋级影响、比赛悬念和场面预期放在一起，替你的睡眠做一次有理有据的牺牲。"}
+        </p>
+      </section>
+
+      <section
+        className="featured-match"
+        style={
+          {
+            "--home-color": match.homeTeam.primary,
+            "--away-color": match.awayTeam.primary,
+          } as React.CSSProperties
+        }
+      >
+        <div className="poster-noise" aria-hidden="true" />
+        <div className="poster-26" aria-hidden="true">
+          26
+        </div>
+        <div className="match-topline">
+          <span>{match.stage}</span>
+          <span>{match.city}</span>
+          <span>{replayMode ? "无剧透补看" : "NO. 73"}</span>
+        </div>
+
+        <div className="featured-grid">
+          <div className="watch-score-block">
+            <span className="eyebrow">观赛价值</span>
+            <strong>{match.watchScore.total}</strong>
+            <span>{match.watchScore.label}</span>
+          </div>
+
+          <div className="versus-block">
+            <div className="team-lockup team-home">
+              <span className="team-flag" aria-hidden="true">
+                {match.homeTeam.flag}
+              </span>
+              <div>
+                <small>{match.homeTeam.code}</small>
+                <h2>{match.homeTeam.name}</h2>
+              </div>
+            </div>
+
+            <div className="kickoff-lockup">
+              <span>{kickoff.time}</span>
+              <small>VS</small>
+            </div>
+
+            <div className="team-lockup team-away">
+              <span className="team-flag" aria-hidden="true">
+                {match.awayTeam.flag}
+              </span>
+              <div>
+                <small>{match.awayTeam.code}</small>
+                <h2>{match.awayTeam.name}</h2>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="featured-bottom">
+          <span className="prediction-context">赛前预测</span>
+          <ProbabilityBar
+            homeLabel={match.homeTeam.shortName}
+            awayLabel={match.awayTeam.shortName}
+            home={match.prediction.homeWin}
+            draw={match.prediction.draw}
+            away={match.prediction.awayWin}
+          />
+          <div className="match-reasons">
+            <span>队史首场淘汰赛</span>
+            <span>结果不确定</span>
+            <span>转换速度对决</span>
+          </div>
+          <Link className="primary-cta" href={`/matches/${match.id}`}>
+            查看胜负手与比分 <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+      </section>
+
+      <section className="content-section">
+        <SectionHeading
+          eyebrow="SIDELINE INTEL"
+          title="场边情报局"
+          aside={<span className="verified-note">有来源 ✓ · 20 秒进入剧情</span>}
+        />
+        <StoryDeck stories={match.stories} sources={match.sources} />
+      </section>
+
+      <section className="watch-lab-section">
+        <div className="score-explainer score-explainer-v2">
+          <span className="eyebrow">WHY THIS MATCH</span>
+          <h2>“值得看”不等于“强队多”。</h2>
+          <p>
+            淘汰赛影响、胜负不确定性、预期场面和风格反差共同决定推荐；你还可以切换观赛偏好，让评分更像你的选择。
           </p>
+          <Link className="text-link" href={`/matches/${match.id}`}>
+            查看预测依据 →
+          </Link>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <WatchPersona score={match.watchScore} />
+      </section>
+
+      <section className="next-up-section">
+        <SectionHeading eyebrow="NEXT UP" title="接下来怎么走" />
+        <div className="path-cards">
+          <article className="path-card path-card-active">
+            <span>NOW</span>
+            <strong>南非 / 加拿大</strong>
+            <small>首轮淘汰赛 · 洛杉矶</small>
+          </article>
+          <article className="path-card">
+            <span>NEXT</span>
+            <strong>胜者 vs 1F / 2C</strong>
+            <small>十六强 · 7 月 4 日</small>
+          </article>
+          <article className="path-card path-card-muted">
+            <span>LATER</span>
+            <strong>晋级后解锁</strong>
+            <small>后续对阵由比赛结果决定</small>
+          </article>
         </div>
-      </main>
-    </div>
+      </section>
+    </main>
   );
 }
